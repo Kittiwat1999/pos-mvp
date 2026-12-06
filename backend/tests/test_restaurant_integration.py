@@ -61,6 +61,39 @@ def test_update_restaurant_partial_form_preserves_existing_settings():
         assert updated["address"] == original["address"]
 
 
+@pytest.mark.parametrize("phone_number", ["02 555 0123", "(02) 555-0123", "+66 2 555 0123"])
+def test_update_restaurant_accepts_formatted_phone_number(phone_number: str):
+    with TestClient(app) as client:
+        response = client.patch(
+            "/api/v1/settings/restaurant-profile",
+            headers=auth_headers(client),
+            data={"phone_number": phone_number},
+        )
+        assert response.status_code == 200
+        assert response.json()["restaurant"]["phone_number"] == phone_number
+
+
+@pytest.mark.parametrize("phone_number", ["call us", "123456", "1234567890123456", "(02 555-0123"])
+def test_update_restaurant_rejects_invalid_phone_number(phone_number: str):
+    profile_url = "/api/v1/settings/restaurant-profile"
+    with TestClient(app) as client:
+        headers = auth_headers(client)
+        before = client.get(profile_url, headers=headers)
+        assert before.status_code == 200
+
+        response = client.patch(
+            profile_url,
+            headers=headers,
+            data={"phone_number": phone_number},
+        )
+        assert response.status_code == 422
+        assert response.json()["error"] == "Enter a phone number with 7 to 15 digits"
+
+        after = client.get(profile_url, headers=headers)
+        assert after.status_code == 200
+        assert after.json()["restaurant"] == before.json()["restaurant"]
+
+
 def test_restaurant_profile_survives_backend_restart():
     profile_url = "/api/v1/settings/restaurant-profile"
     profile = {

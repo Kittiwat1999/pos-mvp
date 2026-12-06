@@ -1,4 +1,4 @@
-from decimal import Decimal
+import re
 
 from fastapi import (
     APIRouter,
@@ -20,6 +20,7 @@ from app.services.storage_service import StorageService
 
 router = APIRouter(tags=["settings restaurant"])
 MAX_LOGO_BYTES = 5 * 1024 * 1024
+PHONE_FORMAT = re.compile(r"\+?(?:[0-9]+|\([0-9]+\))(?:[ -](?:[0-9]+|\([0-9]+\)))*")
 
 @router.get("/settings/restaurant-profile", response_model = RestaurantOut)
 def get(db: Session = Depends(get_db), _: dict = Depends(get_current_user)):
@@ -36,6 +37,17 @@ def update_store(
     db: Session = Depends(get_db),
     _: dict = Depends(get_current_user)
 ):
+    if phone_number is not None:
+        phone_number = phone_number.strip()
+        if phone_number and (
+            not PHONE_FORMAT.fullmatch(phone_number)
+            or not 7 <= sum(char.isascii() and char.isdigit() for char in phone_number) <= 15
+        ):
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail="Enter a phone number with 7 to 15 digits",
+            )
+
     if image is not None and image.size is not None and image.size > MAX_LOGO_BYTES:
         raise HTTPException(
             status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,

@@ -6,7 +6,7 @@ Structure: Each epic is broken down into tasks that an agent (such as Claude Cod
 
 ## EPIC 1: Restaurant Profile
 
-**Status.** Profile editing, logo upload, and service-type toggles are implemented and persist across restarts. Validation has open tasks.
+**Status.** Profile editing, validated logo uploads and optional phone numbers, and service-type toggles are implemented. Saved profile and service-type changes persist across restarts.
 
 ### 1.1 Database
 - [x] Store profile values in `settings_str`. The settings migration also creates `settings_int` and `settings_bool`.
@@ -23,7 +23,7 @@ Structure: Each epic is broken down into tasks that an agent (such as Claude Cod
 - [x] Name, phone, and address form with required-name and length validation.
 - [x] Logo upload and preview with file type and 5 MB size validation.
 - [x] Service-type switches and success/error feedback.
-- [ ] Add phone number format validation while keeping the field optional.
+- [x] Validate optional phone number format in the form and API. Accept local and international numbers with 7 to 15 digits and common separators.
 
 **Acceptance.** Edit the profile and toggle a service type. Verify both changes survive a page refresh and a backend restart.
 

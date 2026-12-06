@@ -223,13 +223,15 @@ export default function RestaurantProfilePage() {
                   )}
                 </label>
                 <label className="space-y-2 text-sm font-medium">
-                  Phone number <span className="text-destructive">*</span>
+                  Phone number <span className="text-muted-foreground">(optional)</span>
                   <div className="relative">
                     <Phone className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
                     <Input
                       {...register("phone_number")}
                       className="pl-9"
+                      type="tel"
                       inputMode="tel"
+                      autoComplete="tel"
                     />
                     {formState.errors.phone_number && (
                       <p className="text-sm text-destructive">
