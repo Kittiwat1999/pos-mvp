@@ -55,7 +55,7 @@ def update_store(
     service_types = RestaurantService(db).service_type.get_list()
     
     if old_image_url and new_image_url and old_image_url != new_image_url:
-        old_filename = old_image_url.rsplit(f"/{settings.MINIO_BUCKET}/", 1)[-1]
+        old_filename = old_image_url.rsplit(f"/{settings.OBJECT_STORAGE_BUCKET}/", 1)[-1]
         StorageService().delete_file(old_filename)
 
     return {"restaurant": updated_restaurant, "service_types": service_types}
@@ -64,4 +64,3 @@ def update_store(
 def update_service_type(service_type_id: int, payload: ServiceTypeUpdate, db: Session = Depends(get_db), _: dict = Depends(get_current_user)):
     print(f"service type id: {service_type_id}")
     return RestaurantService(db).update_service_type(service_type_id, payload)
-    

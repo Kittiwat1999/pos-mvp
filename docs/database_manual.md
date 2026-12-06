@@ -1,22 +1,28 @@
 # Database Manual
 
-This project uses PostgreSQL for application data and Alembic for schema migrations. The database is available through the `db` Docker Compose service.
+This project uses PostgreSQL for application data and Alembic for schema migrations. The database is available through the `postgres` Docker Compose service in `~/dev-services`.
 
 ## Start the database
 
 From the repository root:
 
 ```bash
-docker compose up -d db
+docker compose -f ~/dev-services/docker-compose.yml up -d postgres seaweedfs
 ```
 
 Check that PostgreSQL is healthy:
 
 ```bash
-docker compose ps db
+docker compose -f ~/dev-services/docker-compose.yml ps postgres
 ```
 
 Start the backend and the rest of the stack when needed:
+
+Set `DATABASE_URL` in the project’s `.env` to use the shared PostgreSQL service.
+If you have an existing MinIO configuration, update it to use the
+`OBJECT_STORAGE_*` variables listed in `docker-compose.yml` and point them at
+SeaweedFS. Copy any existing media objects to the new bucket before switching
+if you need to retain them.
 
 ```bash
 docker compose up -d --build
@@ -104,7 +110,7 @@ Change development credentials before using the application in a shared or produ
 For a fresh local database:
 
 ```bash
-docker compose up -d db minio
+docker compose -f ~/dev-services/docker-compose.yml up -d postgres seaweedfs
 docker compose run --rm backend alembic upgrade head
 docker compose up -d backend
 docker compose exec backend python -c "from app.db.init_db import init_db; init_db()"
@@ -114,17 +120,9 @@ The backend startup also runs the seed, so the final command is optional when th
 
 ## Reset local database
 
-This deletes all PostgreSQL data stored in the Compose volume. Use only for local development:
-
-```bash
-docker compose down -v
-docker compose up -d db minio
-docker compose run --rm backend alembic upgrade head
-docker compose up -d --build backend
-docker compose exec backend python -m app.db.seed_tables
-```
-
-Because the backend seeds data on startup, the default records will be recreated after the reset.
+PostgreSQL data lives in the shared dev-services project. To start over with
+only POS data, create a fresh PostgreSQL database for POS, update
+`DATABASE_URL`, and follow the setup order above.
 
 ## Troubleshooting
 
@@ -137,7 +135,7 @@ docker compose up -d backend
 If the database connection fails, check the service logs:
 
 ```bash
-docker compose logs db
+docker compose -f ~/dev-services/docker-compose.yml logs postgres
 ```
 
-If migration commands are run from the host instead of Docker, use the backend virtual environment and ensure `DATABASE_URL` points to a host-reachable PostgreSQL address. From the host, the Compose database is normally reachable at `localhost:5432`; from a container, use the Compose service hostname `db`.
+If migration commands are run from the host instead of Docker, use the backend virtual environment and ensure `DATABASE_URL` points to a host-reachable PostgreSQL address. From the host, the Compose database is normally reachable at `localhost:5432`; from a container, use the Compose service hostname `postgres` on the shared network.

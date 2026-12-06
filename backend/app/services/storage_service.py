@@ -25,14 +25,14 @@ class UploadedImage:
 
 class StorageService:
     def __init__(self) -> None:
-        self.bucket = settings.MINIO_BUCKET
-        self.public_base_url = settings.AWS_S3_PUBLIC_URL.rstrip("/")
+        self.bucket = settings.OBJECT_STORAGE_BUCKET
+        self.public_base_url = settings.OBJECT_STORAGE_PUBLIC_URL.rstrip("/")
         self.client = boto3.client(
             "s3",
-            endpoint_url=settings.AWS_S3_ENDPOINT_URL,
-            aws_access_key_id=settings.MINIO_ACCESS_KEY,
-            aws_secret_access_key=settings.MINIO_SECRET_KEY,
-            region_name=settings.MINIO_REGION,
+            endpoint_url=settings.OBJECT_STORAGE_ENDPOINT_URL,
+            aws_access_key_id=settings.OBJECT_STORAGE_ACCESS_KEY_ID,
+            aws_secret_access_key=settings.OBJECT_STORAGE_SECRET_ACCESS_KEY,
+            region_name=settings.OBJECT_STORAGE_REGION,
         )
 
     def ensure_bucket_exists(self) -> None:

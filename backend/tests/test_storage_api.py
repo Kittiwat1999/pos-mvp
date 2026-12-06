@@ -133,7 +133,7 @@ def test_delete_product_with_image_cleans_up_storage_file():
 
         product = response.json()
         assert product["image_url"] is not None
-        expected_filename = product["image_url"].rsplit(f"/{settings.MINIO_BUCKET}/", 1)[-1]
+        expected_filename = product["image_url"].rsplit(f"/{settings.OBJECT_STORAGE_BUCKET}/", 1)[-1]
 
         with patch("app.api.v1.catalog.StorageService.delete_file") as delete_file_mock:
             delete_response = client.delete(
@@ -193,4 +193,3 @@ def test_update_product_with_image_stores_filename_and_returns_public_url():
         updated_product = response.json()
         assert updated_product["image_url"] is not None
         assert updated_product["image_url"] != old_image_url
-        

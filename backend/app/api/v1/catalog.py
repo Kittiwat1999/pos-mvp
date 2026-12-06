@@ -202,7 +202,7 @@ def delete_product(
 
 def _stored_filename(image_reference: str) -> str:
     if image_reference.startswith(("http://", "https://")):
-        bucket_marker = f"/{settings.MINIO_BUCKET}/"
+        bucket_marker = f"/{settings.OBJECT_STORAGE_BUCKET}/"
         if bucket_marker in image_reference:
             return image_reference.rsplit(bucket_marker, 1)[-1]
     return image_reference

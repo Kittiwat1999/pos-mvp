@@ -33,7 +33,7 @@ def create_order_setup(client: TestClient, headers: dict[str, str]) -> dict:
     assert product.status_code == 201
 
     table = client.post(
-        "/api/v1/tables",
+        "/api/v1/settings/tables",
         headers=headers,
         json={"name": f"Order Table {uuid4().hex[:10]}", "capacity": 4},
     )

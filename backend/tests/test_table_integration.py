@@ -20,7 +20,7 @@ def create_table(
     capacity: int = 4,
 ) -> dict:
     response = client.post(
-        "/api/v1/tables",
+        "/api/v1/settings/tables",
         headers=headers,
         json={
             "name": name or f"Integration Table {uuid4().hex[:10]}",
@@ -33,7 +33,7 @@ def create_table(
 
 def test_list_tables_requires_authentication():
     with TestClient(app) as client:
-        response = client.get("/api/v1/tables")
+        response = client.get("/api/v1/settings/tables")
 
         assert response.status_code == 401
         print("test_list_tables_requires_authentication: pass")
@@ -44,7 +44,7 @@ def test_list_tables_returns_tables():
         headers = auth_headers(client)
         table = create_table(client, headers)
         response = client.get(
-            "/api/v1/tables",
+            "/api/v1/settings/tables",
             headers=headers,
             params={"search": table["name"]},
         )
@@ -65,14 +65,14 @@ def test_list_tables_filters_and_paginates_query_params():
             for number in range(3)
         ]
         inactive_response = client.patch(
-            f"/api/v1/tables/{created_tables[1]['id']}",
+            f"/api/v1/settings/tables/{created_tables[1]['id']}",
             headers=headers,
             json={"active": False},
         )
         assert inactive_response.status_code == 200
 
         response = client.get(
-            "/api/v1/tables",
+            "/api/v1/settings/tables",
             headers=headers,
             params={"search": prefix, "active": "true", "page": 2, "limit": 1},
         )
@@ -83,7 +83,7 @@ def test_list_tables_filters_and_paginates_query_params():
         assert [table["id"] for table in body["tables"]] == [created_tables[2]["id"]]
 
         inactive_response = client.get(
-            "/api/v1/tables",
+            "/api/v1/settings/tables",
             headers=headers,
             params={"search": prefix, "active": "false"},
         )
@@ -99,7 +99,7 @@ def test_list_tables_rejects_invalid_query_params():
     with TestClient(app) as client:
         headers = auth_headers(client)
         response = client.get(
-            "/api/v1/tables",
+            "/api/v1/settings/tables",
             headers=headers,
             params={"page": "not-an-integer"},
         )
@@ -111,7 +111,7 @@ def test_create_table_returns_available_table():
     with TestClient(app) as client:
         headers = auth_headers(client)
         response = client.post(
-            "/api/v1/tables",
+            "/api/v1/settings/tables",
             headers=headers,
             json={"name": f"Created Table {uuid4().hex[:10]}", "capacity": 6},
         )
@@ -134,7 +134,7 @@ def test_create_table_returns_available_table():
 def test_create_table_rejects_invalid_payload(payload: dict):
     with TestClient(app) as client:
         headers = auth_headers(client)
-        response = client.post("/api/v1/tables", headers=headers, json=payload)
+        response = client.post("/api/v1/settings/tables", headers=headers, json=payload)
 
         assert response.status_code == 422
 
@@ -144,7 +144,7 @@ def test_update_table_supports_partial_updates():
         headers = auth_headers(client)
         table = create_table(client, headers)
         response = client.patch(
-            f"/api/v1/tables/{table['id']}",
+            f"/api/v1/settings/tables/{table['id']}",
             headers=headers,
             json={"capacity": 8, "active": False},
         )
@@ -168,7 +168,7 @@ def test_update_table_rejects_invalid_payload(payload: dict):
         headers = auth_headers(client)
         table = create_table(client, headers)
         response = client.patch(
-            f"/api/v1/tables/{table['id']}",
+            f"/api/v1/settings/tables/{table['id']}",
             headers=headers,
             json=payload,
         )

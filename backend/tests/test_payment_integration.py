@@ -32,7 +32,7 @@ def create_checkout_setup(client: TestClient, headers: dict[str, str], with_orde
     assert product.status_code == 201
 
     table = client.post(
-        "/api/v1/tables",
+        "/api/v1/settings/tables",
         headers=headers,
         json={"name": f"Payment Table {uuid4().hex[:10]}", "capacity": 4},
     )

@@ -23,10 +23,10 @@ Currency UX is Thai Baht (฿). Domain language is English in code (`PENDING`, `
 |--------|------|
 | Frontend | React 19, Vite 7, TypeScript, React Router 7, Tailwind 3, Base UI, pnpm |
 | Backend | FastAPI, SQLAlchemy 2, Pydantic 2, Alembic, JWT (access + refresh) |
-| Data / media | PostgreSQL 16, MinIO (S3-compatible) |
-| Runtime | Docker Compose (`db`, `minio`, `backend`, `frontend`, `pgadmin`) |
+| Data / media | PostgreSQL 16, SeaweedFS (S3-compatible) |
+| Runtime | Docker Compose (`backend`, `frontend`) with shared SeaweedFS from `~/dev-services` |
 
-Ports: API `8000`, frontend `5173`, Postgres `5432`, MinIO `9000`/`9001`, pgAdmin `5050`.
+Ports: API `8000`, frontend `5173`, Postgres `5432`, SeaweedFS S3 `8333`, pgAdmin `5050`.
 
 ---
 
@@ -101,7 +101,7 @@ Table (AVAILABLE | OCCUPIED | CLEANING)
         └── Payment? (one per session: method, amount, receipt_number)
 ```
 
-Catalog: `Category` → `Product` (price, stock, `add_ons` JSON, image via MinIO/`image_url`).
+Catalog: `Category` → `Product` (price, stock, `add_ons` JSON, image via S3-compatible object storage/`image_url`).
 
 Users: `username` + `password_hash` + `role` (JWT auth for staff routes).
 
@@ -200,7 +200,7 @@ DB init/seed runs on backend lifespan (`init_db`). Schema changes go through **A
 
 ## Current vs planned
 
-**Implemented (MVP core):** auth, catalog, tables/sessions/QR, guest + staff orders, status updates, basic checkout/payment, storage/MinIO, incoming-orders polling UI.
+**Implemented (MVP core):** auth, catalog, tables/sessions/QR, guest + staff orders, status updates, basic checkout/payment, storage/SeaweedFS, incoming-orders polling UI.
 
 **Planned (see task docs):**
 

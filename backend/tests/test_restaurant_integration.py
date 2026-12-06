@@ -23,7 +23,7 @@ def auth_headers(client: TestClient) -> dict[str, str]:
 
 def test_get_restaurant_requires_authentication():
     with TestClient(app) as client:
-        response = client.get("/api/v1/restaurant")
+        response = client.get("/api/v1/settings/restaurant-profile")
 
         assert response.status_code == 401
 
@@ -31,7 +31,7 @@ def test_get_restaurant_requires_authentication():
 def test_get_restaurant_returns_settings_and_service_types():
     with TestClient(app) as client:
         headers = auth_headers(client)
-        response = client.get("/api/v1/restaurant", headers=headers)
+        response = client.get("/api/v1/settings/restaurant-profile", headers=headers)
 
         assert response.status_code == 200
         body = response.json()
@@ -42,11 +42,11 @@ def test_get_restaurant_returns_settings_and_service_types():
 def test_update_restaurant_partial_form_preserves_existing_settings():
     with TestClient(app) as client:
         headers = auth_headers(client)
-        before = client.get("/api/v1/restaurant", headers=headers)
+        before = client.get("/api/v1/settings/restaurant-profile", headers=headers)
         assert before.status_code == 200
 
         response = client.patch(
-            "/api/v1/restaurant",
+            "/api/v1/settings/restaurant-profile",
             headers=headers,
             data={"name": "Integration Test Restaurant"},
         )
@@ -63,7 +63,7 @@ def test_update_restaurant_with_logo_stores_logo_url():
     with TestClient(app) as client:
         headers = auth_headers(client)
         response = client.patch(
-            "/api/v1/restaurant",
+            "/api/v1/settings/restaurant-profile",
             headers=headers,
             data={"name": "Restaurant With Logo"},
             files={"image": ("restaurant-logo.png", png_bytes(), "image/png")},
@@ -80,7 +80,7 @@ def test_update_restaurant_with_new_logo_deletes_old_logo():
         headers = auth_headers(client)
 
         first_response = client.patch(
-            "/api/v1/restaurant",
+            "/api/v1/settings/restaurant-profile",
             headers=headers,
             files={"image": ("old-logo.png", png_bytes(), "image/png")},
         )
@@ -88,14 +88,14 @@ def test_update_restaurant_with_new_logo_deletes_old_logo():
 
         old_image_url = first_response.json()["restaurant"]["image_url"]
         old_filename = old_image_url.rsplit(
-            f"/{settings.MINIO_BUCKET}/", 1
+            f"/{settings.OBJECT_STORAGE_BUCKET}/", 1
         )[-1]
 
         with patch(
-            "app.api.v1.restaurant.StorageService.delete_file"
+            "app.api.v1.settings_restaurant.StorageService.delete_file"
         ) as delete_file_mock:
             second_response = client.patch(
-                "/api/v1/restaurant",
+                "/api/v1/settings/restaurant-profile",
                 headers=headers,
                 files={"image": ("new-logo.png", png_bytes(), "image/png")},
             )
@@ -111,12 +111,12 @@ def test_update_restaurant_with_new_logo_deletes_old_logo():
 def test_update_service_type_partial_active_value(active: bool):
     with TestClient(app) as client:
         headers = auth_headers(client)
-        restaurant = client.get("/api/v1/restaurant", headers=headers)
+        restaurant = client.get("/api/v1/settings/restaurant-profile", headers=headers)
         assert restaurant.status_code == 200
         service_type = restaurant.json()["service_types"][0]
 
         response = client.patch(
-            f"/api/v1/service_type/{service_type['id']}",
+            f"/api/v1/settings/service_type/{service_type['id']}",
             headers=headers,
             json={
                 "active": active,
