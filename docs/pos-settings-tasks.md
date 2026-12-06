@@ -29,7 +29,7 @@ Structure: Each epic is broken down into tasks that an agent (such as Claude Cod
 
 ## EPIC 2: Table Settings (No Zones)
 
-**Status.** Listing, creation, editing, activation, and safe deactivation are implemented. Capacity validation and staff floor capacity display have open tasks.
+**Status.** Listing, creation, editing, activation, safe deactivation, and capacity display on the staff floor are implemented.
 
 ### 2.1 Database
 - [x] Keep table names unique in the single-restaurant MVP. The table name is the display identifier.
@@ -38,7 +38,7 @@ Structure: Each epic is broken down into tasks that an agent (such as Claude Cod
 ### 2.2 Backend API
 - [x] `GET /api/v1/settings/tables` lists tables with search, status and activation filters, and pagination.
 - [x] `POST /api/v1/settings/tables` adds a table. `PATCH /api/v1/settings/tables/{table_id}` edits its name, capacity, or activation.
-- [ ] Validate capacity on updates using the same minimum as creation.
+- [x] Validate capacity on updates using the same minimum as creation.
 - [x] `DELETE /api/v1/settings/tables/{table_id}` deactivates the table and preserves its history. Both DELETE and PATCH reject deactivation while a session is open.
 - [x] Reject attempts to open an inactive table on the backend.
 
@@ -47,7 +47,7 @@ Structure: Each epic is broken down into tasks that an agent (such as Claude Cod
 - [x] Edit table name and capacity. Display the operational status, which is updated by the table lifecycle.
 - [x] Confirm deactivation, explain that history is preserved, and show the backend error when a session is open.
 - [x] Exclude inactive tables from the staff floor.
-- [ ] Show capacity on the staff floor page.
+- [x] Show capacity on the staff floor page.
 
 **Acceptance.** Add a table and verify that the staff floor shows its name, capacity, and status. Verify that an inactive table cannot be opened and removal preserves session history.
 

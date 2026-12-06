@@ -1,7 +1,7 @@
 from datetime import datetime
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 TableStatus = Literal["AVAILABLE", "OCCUPIED", "CLEANING"]
 SessionStatus = Literal["OPEN", "CLOSED"]
@@ -39,8 +39,15 @@ class TableList(BaseModel):
     
 class TableUpdate(BaseModel):
     name: str | None = Field(default=None, min_length=1, max_length=50)
-    capacity: int | None = Field(default=None)
+    capacity: int | None = Field(default=None, ge=1)
     active: bool | None = Field(default=None)
+
+    @field_validator("capacity")
+    @classmethod
+    def validate_capacity(cls, capacity: int | None) -> int:
+        if capacity is None:
+            raise ValueError("Capacity must be a positive integer")
+        return capacity
 
 class TableSessionOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)

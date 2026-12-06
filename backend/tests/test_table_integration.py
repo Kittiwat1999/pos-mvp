@@ -163,6 +163,9 @@ def test_update_table_supports_partial_updates():
     [
         {"name": ""},
         {"capacity": "not-an-integer"},
+        {"capacity": 0},
+        {"capacity": -1},
+        {"capacity": None},
     ],
 )
 def test_update_table_rejects_invalid_payload(payload: dict):
@@ -176,6 +179,30 @@ def test_update_table_rejects_invalid_payload(payload: dict):
         )
 
         assert response.status_code == 422
+
+
+def test_table_capacity_update_is_reflected_on_staff_floor():
+    with TestClient(app) as client:
+        headers = auth_headers(client)
+        table = create_table(client, headers, capacity=4)
+        settings_url = f"/api/v1/settings/tables/{table['id']}"
+        floor_filters = {"search": table["name"], "active": "true"}
+
+        invalid = client.patch(settings_url, headers=headers, json={"capacity": 0})
+        assert invalid.status_code == 422
+        floor = client.get("/api/v1/tables", headers=headers, params=floor_filters)
+        assert floor.status_code == 200
+        assert [(item["id"], item["capacity"]) for item in floor.json()["tables"]] == [
+            (table["id"], 4)
+        ]
+
+        updated = client.patch(settings_url, headers=headers, json={"capacity": 1})
+        assert updated.status_code == 200
+        floor = client.get("/api/v1/tables", headers=headers, params=floor_filters)
+        assert floor.status_code == 200
+        assert [(item["id"], item["capacity"]) for item in floor.json()["tables"]] == [
+            (table["id"], 1)
+        ]
 
 
 def test_open_table_returns_open_session():

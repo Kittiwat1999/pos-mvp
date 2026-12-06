@@ -170,6 +170,7 @@ export default function TablesPage() {
         tablesResponse.tables.map((table) => ({
           id: String(table.id),
           name: table.name,
+          capacity: table.capacity,
           status: table.status,
           created_at: table.created_at,
           updated_at: table.updated_at,
@@ -489,6 +490,9 @@ export default function TablesPage() {
                         </Badge>
                       </div>
                       <p className="mt-4 text-sm text-muted-foreground">
+                        {table.capacity != null
+                          ? `${table.capacity} ${table.capacity === 1 ? "seat" : "seats"} · `
+                          : null}
                         {table.status === "AVAILABLE"
                           ? "Ready to open"
                           : table.status === "OCCUPIED"
