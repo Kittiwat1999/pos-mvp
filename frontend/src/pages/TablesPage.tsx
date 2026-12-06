@@ -161,7 +161,7 @@ export default function TablesPage() {
 
     try {
       const tablesResponse = await listTables(
-        { search: searchQuery, status: statusFilter, page, limit },
+        { search: searchQuery, status: statusFilter, active: "true", page, limit },
         token,
       );
       const nextSessions = await listTableSessions(token);

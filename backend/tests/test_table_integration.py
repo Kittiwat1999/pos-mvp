@@ -188,6 +188,41 @@ def test_open_table_returns_open_session():
         assert response.json()["qr_token"]
         print("test_open_table_returns_open_session: pass")
 
+
+def test_inactive_table_is_hidden_and_cannot_be_opened_until_reactivated():
+    with TestClient(app) as client:
+        headers = auth_headers(client)
+        table = create_table(client, headers)
+        table_id = table["id"]
+        settings_url = f"/api/v1/settings/tables/{table_id}"
+        open_url = f"/api/v1/tables/{table_id}/open"
+        floor_filters = {"search": table["name"], "active": "true"}
+
+        deactivated = client.patch(settings_url, headers=headers, json={"active": False})
+        assert deactivated.status_code == 200
+        assert deactivated.json()["status"] == "AVAILABLE"
+
+        floor = client.get("/api/v1/tables", headers=headers, params=floor_filters)
+        assert floor.status_code == 200
+        assert floor.json() == {"tables": [], "total_count": 0}
+
+        rejected = client.post(open_url, headers=headers)
+        assert rejected.status_code == 409
+        assert rejected.json()["error"] == "Table is inactive"
+
+        reactivated = client.patch(settings_url, headers=headers, json={"active": True})
+        assert reactivated.status_code == 200
+
+        floor = client.get("/api/v1/tables", headers=headers, params=floor_filters)
+        assert floor.status_code == 200
+        assert [item["id"] for item in floor.json()["tables"]] == [table_id]
+
+        opened = client.post(open_url, headers=headers)
+        assert opened.status_code == 200
+        assert opened.json()["table_id"] == table_id
+        assert opened.json()["status"] == "OPEN"
+
+
 def test_close_table_session_returns_closed_session():
     with TestClient(app) as client:
         headers = auth_headers(client)

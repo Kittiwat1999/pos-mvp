@@ -51,6 +51,8 @@ class TableService:
         table = self.tables.get(table_id, for_update=True)
         if not table:
             raise HTTPException(status_code=404, detail="Table not found")
+        if not table.active:
+            raise HTTPException(status_code=409, detail="Table is inactive")
         if table.status != "AVAILABLE":
             raise HTTPException(status_code=409, detail="Table is not available")
 

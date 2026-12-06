@@ -40,13 +40,14 @@ Structure: Each epic is broken down into tasks that an agent (such as Claude Cod
 - [x] `POST /api/v1/settings/tables` adds a table. `PATCH /api/v1/settings/tables/{table_id}` edits its name, capacity, or activation.
 - [ ] Validate capacity on updates using the same minimum as creation.
 - [ ] Complete safe removal. The UI calls `DELETE /api/v1/settings/tables/{table_id}`, but the backend has no handler. Define whether removal will use deactivation or deletion, enforce the open-session guard on the backend, and preserve table history.
-- [ ] Reject attempts to open an inactive table on the backend.
+- [x] Reject attempts to open an inactive table on the backend.
 
 ### 2.3 Frontend (Settings > Tables)
 - [x] Table list with search, activation filters, pagination, and add/edit/activation actions.
 - [x] Edit table name and capacity. Display the operational status, which is updated by the table lifecycle.
 - [x] Show a removal confirmation and warn when the table has an open session. Completing removal depends on the backend task above.
-- [ ] Show capacity on the staff floor page and exclude inactive tables from the table-opening flow.
+- [x] Exclude inactive tables from the staff floor.
+- [ ] Show capacity on the staff floor page.
 
 **Acceptance.** Add a table and verify that the staff floor shows its name, capacity, and status. Verify that an inactive table cannot be opened and removal preserves session history.
 
