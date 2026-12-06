@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { ImagePlus, Loader2, Upload, X } from "lucide-react";
+import { Loader2, Pencil, Plus, Upload, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
@@ -34,15 +34,13 @@ import {
   type ProductFormInput,
   type ProductFormValues,
 } from "@/features/products/productFormSchema";
-import { BiPlus } from "react-icons/bi";
-import { BiArrowToTop } from "react-icons/bi";
+import { cn } from "@/lib/utils";
 
 type ProductFormProps = {
   categories: Category[];
   token: string;
-  onEdit: boolean;
   onCreated: (product: Product) => void;
-  onEditCencel: () => void;
+  onCancelEdit: () => void;
   selectedProduct: Product | null;
 };
 
@@ -50,10 +48,11 @@ export function ProductForm({
   categories,
   token,
   onCreated,
-  onEdit,
-  onEditCencel,
+  onCancelEdit,
   selectedProduct,
 }: ProductFormProps) {
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const isEditing = selectedProduct !== null;
   const inputRef = useRef<HTMLInputElement>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const form = useForm<ProductFormInput, unknown, ProductFormValues>({
@@ -89,6 +88,7 @@ export function ProductForm({
       return;
     }
 
+    headingRef.current?.focus();
     form.reset({
       name: selectedProduct.name,
       price: selectedProduct.price,
@@ -110,7 +110,7 @@ export function ProductForm({
 
   const handleSave = async (values: ProductFormValues) => {
     try {
-      if (onEdit && selectedProduct) {
+      if (selectedProduct) {
         const updated = await updateProduct(
           selectedProduct.id,
           {
@@ -119,12 +119,10 @@ export function ProductForm({
             category_id: values.category_id,
             description: values.description || undefined,
             image: values.image ?? undefined,
-            active: selectedProduct.active,
           },
           token,
         );
         onCreated(updated);
-        onEditCencel();
         toast.success("Product updated successfully");
         return;
       }
@@ -163,16 +161,39 @@ export function ProductForm({
   };
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>{onEdit ? "Edit product" : "New product"}</CardTitle>
-        <CardDescription>
-          {onEdit
-            ? "Update this menu item and replace the image if needed."
-            : "Add an item to the menu, including an optional image."}
-        </CardDescription>
+    <Card className={cn(isEditing && "border-primary/50")}>
+      <CardHeader
+        className={cn(
+          "flex-row items-start gap-3 space-y-0 rounded-t-xl",
+          isEditing && "border-b border-primary/20 bg-primary/10",
+        )}
+      >
+        <span
+          className={cn(
+            "shrink-0 rounded-md p-2",
+            isEditing
+              ? "bg-primary text-primary-foreground"
+              : "bg-muted text-muted-foreground",
+          )}
+        >
+          {isEditing ? (
+            <Pencil className="size-4" aria-hidden="true" />
+          ) : (
+            <Plus className="size-4" aria-hidden="true" />
+          )}
+        </span>
+        <div className="min-w-0 space-y-1.5">
+          <CardTitle>
+            <h2 ref={headingRef} tabIndex={-1}>
+              {isEditing ? "Edit product" : "Add product"}
+            </h2>
+          </CardTitle>
+          <CardDescription className="break-words">
+            {selectedProduct?.name ?? "Create a new menu item."}
+          </CardDescription>
+        </div>
       </CardHeader>
-      <CardContent>
+      <CardContent className={cn(isEditing && "pt-4 md:pt-6")}>
         <Form {...form}>
           <form onSubmit={form.handleSubmit(handleSave)} className="space-y-4">
             <FormField
@@ -314,10 +335,10 @@ export function ProductForm({
               )}
             />
             <div className="flex flex-row items-center gap-2">
-              {onEdit ? (
-                <Button variant="outline" onClick={onEditCencel}>
-                  <X/>
-                  Cancel
+              {isEditing ? (
+                <Button type="button" variant="outline" onClick={onCancelEdit}>
+                  <X />
+                  Cancel edit
                 </Button>
               ) : null}
               <Button
@@ -330,17 +351,11 @@ export function ProductForm({
                   <>
                     <Loader2 className="animate-spin" /> Saving...
                   </>
+                ) : isEditing ? (
+                  "Save changes"
                 ) : (
                   <>
-                    {!onEdit ? (
-                      <>
-                        <BiPlus /> Add product
-                      </>
-                    ) : (
-                      <>
-                        <BiArrowToTop /> Update product
-                      </>
-                    )}
+                    <Plus /> Add product
                   </>
                 )}
               </Button>

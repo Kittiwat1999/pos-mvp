@@ -35,9 +35,8 @@ export default function ProductsPage() {
   const [error, setError] = useState<string>("");
   const [queryCategory, setQueryCategory] = useState<string>("");
   const [search, setSearch] = useState<string>("");
-  const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
-  const [showDeactivateModal, setShowDeactivateModal] = useState<boolean>(false);
-  const [formOnEdit, setFormOnEdit] = useState<boolean>(false);
+  const [editingProduct, setEditingProduct] = useState<Product | null>(null);
+  const [productToDeactivate, setProductToDeactivate] = useState<Product | null>(null);
   const [productTotalCount, setProductTotalCount] = useState<number>(0);
   const [currentPage, setCurrentPage] = useState<number>(1);
 
@@ -170,20 +169,21 @@ export default function ProductsPage() {
               <ProductForm
                 categories={categories}
                 token={token}
-                onCreated={(product) =>
+                onCreated={(product) => {
                   setProducts((current) => {
                     const exists = current.some((item) => item.id === product.id);
                     return exists
                       ? current.map((item) => (item.id === product.id ? product : item))
                       : [...current, product];
-                  })
-                }
-                onEdit={formOnEdit}
-                onEditCencel={() => {
-                  setSelectedProduct(null);
-                  setFormOnEdit(false);
+                  });
+                  if (editingProduct) {
+                    setEditingProduct((current) =>
+                      current === editingProduct ? null : current,
+                    );
+                  }
                 }}
-                selectedProduct={selectedProduct}
+                onCancelEdit={() => setEditingProduct(null)}
+                selectedProduct={editingProduct}
               />
             ) : null}
           </div>
@@ -200,26 +200,22 @@ export default function ProductsPage() {
             onRefresh={() => void loadCatalog()}
             onToggle={(product) => {
               if (product.active) {
-                setSelectedProduct(product);
-                setShowDeactivateModal(true);
+                setProductToDeactivate(product);
               } else {
                 void handleToggle(product);
               }
             }}
-            onEdit={(product) => {
-              setSelectedProduct(product);
-              setFormOnEdit(true);
-            }}
+            onEdit={setEditingProduct}
             onPageChange={setCurrentPage}
           />
         </div>
       </div>
       <ActionConfirmModal
-        isOpen={showDeactivateModal}
-        onClose={() => setShowDeactivateModal(false)}
+        isOpen={productToDeactivate !== null}
+        onClose={() => setProductToDeactivate(null)}
         onConfirm={() => {
-          if (selectedProduct) void handleToggle(selectedProduct);
-          setShowDeactivateModal(false);
+          if (productToDeactivate) void handleToggle(productToDeactivate);
+          setProductToDeactivate(null);
         }}
         variant="warning"
         title="Deactivate this product?"
