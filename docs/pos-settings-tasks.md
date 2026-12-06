@@ -6,59 +6,61 @@ Structure: Each epic is broken down into tasks that an agent (such as Claude Cod
 
 ## EPIC 1: Restaurant Profile
 
+**Status.** Profile editing, logo upload, and service-type toggles are implemented. Startup persistence and validation have open tasks.
+
 ### 1.1 Database
-- [ ] Create a `config_srt` table for storing restaurant settings (such as key, value, and an appropriate data type).
-- [ ] Create a `service_types` table/enum (`dine_in`, `takeaway`) and a `restaurant_service_types` join table (to support selecting multiple service types).
+- [x] Store profile values in `settings_str`. The settings migration also creates `settings_int` and `settings_bool`.
+- [x] Store service types in `service_types` with an `active` flag on each row for the single-restaurant MVP.
+- [ ] Make startup seeding insert missing profile defaults only. It currently overwrites saved profile values on every backend startup.
 
 ### 1.2 Backend API
-- [ ] `GET /api/settings/restaurant-profile` — Fetch restaurant information from `config_srt`.
-- [ ] `PUT /api/settings/restaurant-profile` — Edit the restaurant name, phone number, address, and logo by reading/writing through the repository at `backend/app/repositories/restaurant_repo.py` (validate file type/size, resize/compress).
-- [ ] `PUT /api/settings/restaurant-profile/service-types` — Enable/disable dine-in/takeaway.
+- [x] `GET /api/v1/settings/restaurant-profile` fetches the profile and service types.
+- [x] `PATCH /api/v1/settings/restaurant-profile` updates supplied profile fields through `backend/app/repositories/restaurant_repo.py`. Logo uploads use shared S3-compatible storage with image type validation and resizing.
+- [x] `PATCH /api/v1/settings/service_type/{service_type_id}` toggles an individual service type.
+- [ ] Enforce the 5 MB logo upload limit on the backend.
 
 ### 1.3 Frontend (Settings > Restaurant Profile)
-- [ ] Restaurant information edit form (name, phone, address) with validation (required fields, phone number format).
-- [ ] Component for uploading/displaying a logo preview.
-- [ ] Toggle switches for service types (dine-in/takeaway).
-- [ ] Toast/feedback after a successful or failed save.
+- [x] Name, phone, and address form with required-name and length validation.
+- [x] Logo upload and preview with file type and 5 MB size validation.
+- [x] Service-type switches and success/error feedback.
+- [ ] Add phone number format validation while keeping the field optional.
 
-**Acceptance:** Edit restaurant information and enable/disable service types; after refreshing the page, all data remains intact.
-
----
+**Acceptance.** Edit the profile and toggle a service type. Verify both changes survive a page refresh and a backend restart.
 
 ## EPIC 2: Table Settings (No Zones)
 
-> In this MVP, table management is retained, but zone-based grouping is excluded. Tables are managed directly at the restaurant level.
+**Status.** Listing, creation, editing, and activation are implemented. Safe removal and the staff floor integration have open tasks.
 
 ### 2.1 Database
-- [ ] Constraint: `table_number` must be unique within the same restaurant.
-- [ ] Optional: Add `is_active` or soft-delete to prevent permanent deletion that could affect order history.
+- [x] Keep table names unique in the single-restaurant MVP. The table name is the display identifier.
+- [x] Store activation in `tables.active` and preserve table session history with a restricted foreign key.
 
 ### 2.2 Backend API
-- [ ] `GET /api/settings/tables` — Fetch the table list.
-- [ ] `POST /api/settings/tables` — Add a table.
-- [ ] `PUT /api/settings/tables/:tableId` — Edit a table.
-- [ ] `DELETE /api/settings/tables/:tableId` — Delete a table (block deletion if it has an active order).
-- [ ] Validation: Prevent deletion of a table with an active order (use soft-delete or block the operation).
+- [x] `GET /api/v1/settings/tables` lists tables with search, status and activation filters, and pagination.
+- [x] `POST /api/v1/settings/tables` adds a table. `PATCH /api/v1/settings/tables/{table_id}` edits its name, capacity, or activation.
+- [ ] Validate capacity on updates using the same minimum as creation.
+- [ ] Complete safe removal. The UI calls `DELETE /api/v1/settings/tables/{table_id}`, but the backend has no handler. Define whether removal will use deactivation or deletion, enforce the open-session guard on the backend, and preserve table history.
+- [ ] Reject attempts to open an inactive table on the backend.
 
 ### 2.3 Frontend (Settings > Tables)
-- [ ] Table list displayed as a table/card layout with add/edit/delete buttons.
-- [ ] Fields for table number, capacity, and status.
-- [ ] Confirmation modal before deletion, with a warning if the table has a pending order.
-- [ ] Tables appear on the order-opening page according to their configured capacity and status.
+- [x] Table list with search, activation filters, pagination, and add/edit/activation actions.
+- [x] Edit table name and capacity. Display the operational status, which is updated by the table lifecycle.
+- [x] Show a removal confirmation and warn when the table has an open session. Completing removal depends on the backend task above.
+- [ ] Show capacity on the staff floor page and exclude inactive tables from the table-opening flow.
 
-**Acceptance:** Add a new table → It appears on the order-opening page with the configured number, capacity, and status.
-
----
+**Acceptance.** Add a table and verify that the staff floor shows its name, capacity, and status. Verify that an inactive table cannot be opened and removal preserves session history.
 
 ## EPIC 3: Tax, Service Charge & Discounts
+
+**Status.** Planned. Checkout settings and shared tax/discount calculation are still open.
 
 ### 3.1 Database
 - [ ] Create a `tax_settings` table (`id`, `restaurant_id`, `service_charge_enabled`, `service_charge_percent`, `vat_enabled`, `vat_percent`, `vat_mode [inclusive/exclusive]`).
 - [ ] Create a `quick_discounts` table (`id`, `restaurant_id`, `label`, `type [percent/fixed_amount]`, `value`, `is_active`, `sort_order`).
 
 ### 3.2 Backend API
-- [ ] `GET/PUT /api/settings/tax` — Read/edit service charge, VAT, and inclusive/exclusive mode.
-- [ ] `GET/POST/PUT/DELETE /api/settings/quick-discounts` — CRUD for quick discount buttons.
+- [ ] `GET/PUT /api/v1/settings/tax` — Read/edit service charge, VAT, and inclusive/exclusive mode.
+- [ ] `GET/POST/PUT/DELETE /api/v1/settings/quick-discounts` — CRUD for quick discount buttons.
 - [ ] Price calculation logic: Create a shared `calculateOrderTotal(subtotal, taxSettings)` function that supports both inclusive/exclusive modes and is shared with the order module.
 - [ ] Validation: Percentages must be between 0 and 100; fixed discounts must not be negative.
 
@@ -74,14 +76,16 @@ Structure: Each epic is broken down into tasks that an agent (such as Claude Cod
 
 ## EPIC 4: Payment Methods
 
+**Status.** Planned. Checkout records `CASH` and `QR_PAYMENT`, and configurable methods and receiving details are still open.
+
 ### 4.1 Database
 - [ ] Create a `payment_methods` table (`id`, `restaurant_id`, `type [cash/promptpay/credit_card]`, `is_enabled`).
 - [ ] Create a `payment_receiving_info` table (`id`, `restaurant_id`, `bank_account_no`, `bank_name`, `qr_code_image_url`).
 
 ### 4.2 Backend API
-- [ ] `GET/PUT /api/settings/payment-methods` — Enable/disable each payment method.
-- [ ] `GET/PUT /api/settings/payment-info` — Manage the bank account number/QR image.
-- [ ] `POST /api/settings/payment-info/qr-upload` — Upload a QR Code image (validate the image).
+- [ ] `GET/PUT /api/v1/settings/payment-methods` — Enable/disable each payment method.
+- [ ] `GET/PUT /api/v1/settings/payment-info` — Manage the bank account number/QR image.
+- [ ] `POST /api/v1/settings/payment-info/qr-upload` — Upload a QR Code image (validate the image).
 
 ### 4.3 Frontend (Settings > Payment Methods)
 - [ ] Toggle switches: Cash / PromptPay.
@@ -95,14 +99,16 @@ Structure: Each epic is broken down into tasks that an agent (such as Claude Cod
 
 ## EPIC 5: User & Staff Roles
 
+**Status.** Planned. Username/password JWT authentication exists. Staff PIN login, staff management, and role-based access are still open.
+
 ### 5.1 Database
 - [ ] Create a `staff_users` table (`id`, `restaurant_id`, `name`, `pin_hash`, `role [admin/staff]`, `is_active`, `created_at`).
 - [ ] Index/constraint: PINs must be unique within the same restaurant.
 - [ ] Create a `role_permissions` table (`role`, `permission_key`) or define a hardcoded permission map in the backend (dynamic permissions are not required for the MVP).
 
 ### 5.2 Backend API
-- [ ] `GET/POST/PUT/DELETE /api/settings/staff` — CRUD for staff (hash the PIN before storing it; never return `pin_hash`).
-- [ ] `POST /api/auth/pin-login` — Log in with a PIN to access the POS terminal.
+- [ ] `GET/POST/PUT/DELETE /api/v1/settings/staff` — CRUD for staff (hash the PIN before storing it; never return `pin_hash`).
+- [ ] `POST /api/v1/auth/pin-login` — Log in with a PIN to access the POS terminal.
 - [ ] Authorization middleware by role: admin can access all endpoints; staff can access only order/table endpoints (block sales reports/settings endpoints).
 
 ### 5.3 Frontend (Settings > Staff & Roles)
@@ -116,11 +122,11 @@ Structure: Each epic is broken down into tasks that an agent (such as Claude Cod
 ---
 
 ## Recommended Implementation Sequence
-1. Epic 1 (Restaurant Profile) — The simplest epic; use it to establish CRUD/form patterns.
-2. Epic 5 (Users & Roles) — Must be implemented first because other epics depend on access control.
-3. Epic 2 (Table Settings) — Required before enabling the order module (no zones).
-4. Epic 3 (Tax/Service Charge/Discount) — Required before calculating bills.
-5. Epic 4 (Payment Methods) — Implement afterward, before going to production.
+
+1. Close the restaurant profile persistence and table settings gaps in Epics 1 and 2.
+2. Implement staff roles and backend authorization in Epic 5 before giving staff access to the new settings.
+3. Implement tax, service charge, and discounts in Epic 3 with shared checkout calculations.
+4. Implement payment method settings in Epic 4 and connect them to checkout.
 
 ## Notes for the Agent
 - All endpoints that modify data should have at least an audit log (who, when, what changed) for future review.
