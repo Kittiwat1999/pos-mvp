@@ -41,6 +41,10 @@ class TableService:
         if not table:
             raise HTTPException(status_code=404, detail="Table not found")
         updates = payload.model_dump(exclude_unset=True)
+        if updates.get("active") is False and self.sessions.has_open_session(table_id):
+            raise HTTPException(
+                status_code=409, detail="Close the open session before deactivating this table"
+            )
         for key, value in updates.items():
             setattr(table, key, value)
         _commit(self.db)

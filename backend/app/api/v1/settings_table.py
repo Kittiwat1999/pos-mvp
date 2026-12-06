@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, status, Query
+from fastapi import APIRouter, Depends, Query, Response, status
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_db
@@ -28,3 +28,13 @@ def create_table(payload: TableCreate, db: Session = Depends(get_db), _: dict = 
 @router.patch("/settings/tables/{table_id}", response_model=TableOut)
 def update_table(table_id:int, payload: TableUpdate, db: Session = Depends(get_db), _: dict = Depends(get_current_user)):
     return TableService(db).update_table(table_id, payload);
+
+
+@router.delete("/settings/tables/{table_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_table(
+    table_id: int,
+    db: Session = Depends(get_db),
+    _: dict = Depends(get_current_user),
+) -> Response:
+    TableService(db).update_table(table_id, TableUpdate(active=False))
+    return Response(status_code=status.HTTP_204_NO_CONTENT)

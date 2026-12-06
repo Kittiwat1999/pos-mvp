@@ -4,7 +4,7 @@ import { useSearchParams } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { Armchair, Pencil, Plus, Search, Trash2, X } from "lucide-react";
+import { Armchair, Pencil, Plus, Search, X } from "lucide-react";
 import { toast } from "sonner";
 import ActionConfirmModal from "@/components/common/ActionConfirmModal";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -27,11 +27,9 @@ import { Select } from "@/components/ui/select";
 import {
   createTable,
   deleteTable,
-  listTableSessions,
   settingListTables,
   updateTable,
   type Table,
-  type TableSession,
   type ActiveFilter,
 } from "@/features/tables";
 import { useAuth } from "@/features/auth";
@@ -83,12 +81,11 @@ export default function TableSettingsPage() {
   const [searchInput, setSearchInput] = useState(searchQuery);
   const [tables, setTables] = useState<Table[]>([]);
   const [tableTotalCount, setTableTotalCount] = useState<number>(0);
-  const [sessions, setSessions] = useState<TableSession[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingTable, setEditingTable] = useState<Table | null>(null);
-  const [tableToDelete, setTableToDelete] = useState<Table | null>(null);
+  const [tableToDeactivate, setTableToDeactivate] = useState<Table | null>(null);
 
   const form = useForm<TableFormInput, unknown, TableFormValues>({
     resolver: zodResolver(tableFormSchema),
@@ -103,21 +100,12 @@ export default function TableSettingsPage() {
     setLoading(true);
     setError("");
     try {
-      const [tableResponse, nextSessions] = await Promise.all([
-        settingListTables(
-          {
-            search: searchQuery,
-            active: activeFilter,
-            page: page,
-            limit: limit,
-          },
-          token,
-        ),
-        listTableSessions(token),
-      ]);
+      const tableResponse = await settingListTables(
+        { search: searchQuery, active: activeFilter, page, limit },
+        token,
+      );
       setTables(tableResponse.tables);
       setTableTotalCount(tableResponse.total_count);
-      setSessions(nextSessions);
     } catch (cause) {
       setError(
         cause instanceof Error ? cause.message : "Unable to load tables",
@@ -244,69 +232,29 @@ export default function TableSettingsPage() {
     }
   };
 
-  const handleToggleActive = async (table: Table) => {
+  const activateTable = async (table: Table) => {
     if (!token) return;
-    const nextActive = table.active === false;
     try {
-      const updated = await updateTable(
-        table.id,
-        { active: nextActive },
-        token,
-      );
-      setTables((current) =>
-        current.map((item) =>
-          item.id === table.id
-            ? { ...item, ...updated, active: nextActive }
-            : item,
-        ),
-      );
-      toast.success(`Table ${nextActive ? "activated" : "deactivated"}`);
+      await updateTable(table.id, { active: true }, token);
+      toast.success("Table activated");
+      await loadTables();
     } catch (cause) {
       toast.error(
-        cause instanceof Error ? cause.message : "Unable to update the table",
+        cause instanceof Error ? cause.message : "Unable to activate the table",
       );
     }
   };
 
-  const hasOpenSession = (table: Table, openSessions: TableSession[]) =>
-    table.status === "OCCUPIED" ||
-    openSessions.some(
-      (session) =>
-        String(session.table_id) === String(table.id) &&
-        session.status === "OPEN",
-    );
-
-  const requestDelete = (table: Table) => {
-    if (hasOpenSession(table, sessions)) {
-      toast.warning(
-        "Cannot delete table with an active session. Please close or complete the session first.",
-      );
-      return;
-    }
-    setTableToDelete(table);
-  };
-
-  const confirmDelete = async () => {
-    if (!token || !tableToDelete) return;
+  const confirmDeactivate = async () => {
+    if (!token || !tableToDeactivate) return;
     try {
-      const openSessions = await listTableSessions(token);
-      if (hasOpenSession(tableToDelete, openSessions)) {
-        setSessions(openSessions);
-        setTableToDelete(null);
-        toast.warning(
-          "Cannot delete table with an active session. Please close or complete the session first.",
-        );
-        return;
-      }
-      await deleteTable(tableToDelete.id, token);
-      setTables((current) =>
-        current.filter((table) => table.id !== tableToDelete.id),
-      );
-      setTableToDelete(null);
-      toast.success("Table deleted successfully");
+      await deleteTable(tableToDeactivate.id, token);
+      setTableToDeactivate(null);
+      toast.success("Table deactivated");
+      await loadTables();
     } catch (cause) {
       toast.error(
-        cause instanceof Error ? cause.message : "Unable to delete the table",
+        cause instanceof Error ? cause.message : "Unable to deactivate the table",
       );
     }
   };
@@ -476,24 +424,25 @@ export default function TableSettingsPage() {
                                 >
                                   <Pencil className="size-4" />
                                 </Button>
-                                <Button
-                                  type="button"
-                                  variant="ghost"
-                                  size="sm"
-                                  onClick={() => void handleToggleActive(table)}
-                                >
-                                  {active ? "Inactivate" : "Activate"}
-                                </Button>
-                                <Button
-                                  type="button"
-                                  variant="ghost"
-                                  size="icon"
-                                  aria-label={`Delete ${table.name}`}
-                                  title="Delete table"
-                                  onClick={() => requestDelete(table)}
-                                >
-                                  <Trash2 className="size-4 text-destructive" />
-                                </Button>
+                                {active ? (
+                                  <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="sm"
+                                    onClick={() => setTableToDeactivate(table)}
+                                  >
+                                    Deactivate
+                                  </Button>
+                                ) : (
+                                  <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="sm"
+                                    onClick={() => void activateTable(table)}
+                                  >
+                                    Activate
+                                  </Button>
+                                )}
                               </div>
                             </td>
                           </tr>
@@ -630,13 +579,13 @@ export default function TableSettingsPage() {
       </Dialog>
 
       <ActionConfirmModal
-        isOpen={Boolean(tableToDelete)}
-        onClose={() => setTableToDelete(null)}
-        onConfirm={confirmDelete}
-        variant="danger"
-        title={`Delete ${tableToDelete?.name ?? "table"}?`}
-        description="This action cannot be undone. Tables with an active session cannot be deleted."
-        confirmText="Delete table"
+        isOpen={Boolean(tableToDeactivate)}
+        onClose={() => setTableToDeactivate(null)}
+        onConfirm={confirmDeactivate}
+        variant="warning"
+        title={`Deactivate ${tableToDeactivate?.name ?? "table"}?`}
+        description="The table will be hidden from the staff floor. Its order and session history will be kept, and you can reactivate it in Settings. Close any open session first."
+        confirmText="Deactivate table"
       />
     </main>
   );

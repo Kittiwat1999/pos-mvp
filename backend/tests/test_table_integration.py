@@ -2,8 +2,10 @@ from uuid import uuid4
 
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy.orm import Session
 
 from app.main import app
+from app.models.table import TableSession
 
 
 def auth_headers(client: TestClient) -> dict[str, str]:
@@ -221,6 +223,63 @@ def test_inactive_table_is_hidden_and_cannot_be_opened_until_reactivated():
         assert opened.status_code == 200
         assert opened.json()["table_id"] == table_id
         assert opened.json()["status"] == "OPEN"
+
+
+def test_delete_table_deactivates_it_and_preserves_closed_session():
+    with TestClient(app) as client:
+        headers = auth_headers(client)
+        table = create_table(client, headers)
+        table_id = table["id"]
+        opened = client.post(f"/api/v1/tables/{table_id}/open", headers=headers)
+        assert opened.status_code == 200
+        session_id = opened.json()["id"]
+        closed = client.post(f"/api/v1/table-sessions/{session_id}/close", headers=headers)
+        assert closed.status_code == 200
+
+        url = f"/api/v1/settings/tables/{table_id}"
+        assert client.delete(url, headers=headers).status_code == 204
+        assert client.delete(url, headers=headers).status_code == 204
+
+        inactive = client.get(
+            "/api/v1/settings/tables",
+            headers=headers,
+            params={"search": table["name"], "active": "false"},
+        )
+        assert inactive.status_code == 200
+        assert [item["id"] for item in inactive.json()["tables"]] == [table_id]
+
+        with Session(bind=app.state.test_db_connection) as db:
+            session = db.get(TableSession, session_id)
+            assert session is not None
+            assert session.table_id == table_id
+            assert session.status == "CLOSED"
+
+
+@pytest.mark.parametrize("method", ["DELETE", "PATCH"])
+def test_deactivation_rejects_tables_with_open_sessions(method: str):
+    with TestClient(app) as client:
+        headers = auth_headers(client)
+        table = create_table(client, headers)
+        table_id = table["id"]
+        opened = client.post(f"/api/v1/tables/{table_id}/open", headers=headers)
+        assert opened.status_code == 200
+
+        response = client.request(
+            method,
+            f"/api/v1/settings/tables/{table_id}",
+            headers=headers,
+            json={"active": False} if method == "PATCH" else None,
+        )
+        assert response.status_code == 409
+        assert response.json()["error"] == "Close the open session before deactivating this table"
+
+        floor = client.get(
+            "/api/v1/tables",
+            headers=headers,
+            params={"search": table["name"], "active": "true"},
+        )
+        assert floor.status_code == 200
+        assert [item["id"] for item in floor.json()["tables"]] == [table_id]
 
 
 def test_close_table_session_returns_closed_session():

@@ -70,6 +70,13 @@ class TableSessionRepository:
         statement = select(TableSession).where(TableSession.status == "OPEN")
         return list(self.db.scalars(statement).all())
 
+    def has_open_session(self, table_id: int) -> bool:
+        statement = select(TableSession.id).where(
+            TableSession.table_id == table_id,
+            TableSession.status == "OPEN",
+        )
+        return bool(self.db.scalar(select(statement.exists())))
+
     def get_open_by_token(self, token: str) -> TableSession | None:
         statement = select(TableSession).where(TableSession.qr_token == token, TableSession.status == "OPEN")
         return self.db.scalar(statement)
