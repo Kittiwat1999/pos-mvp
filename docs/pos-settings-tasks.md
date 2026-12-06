@@ -6,12 +6,12 @@ Structure: Each epic is broken down into tasks that an agent (such as Claude Cod
 
 ## EPIC 1: Restaurant Profile
 
-**Status.** Profile editing, logo upload, and service-type toggles are implemented. Startup persistence and validation have open tasks.
+**Status.** Profile editing, logo upload, and service-type toggles are implemented and persist across restarts. Validation has open tasks.
 
 ### 1.1 Database
 - [x] Store profile values in `settings_str`. The settings migration also creates `settings_int` and `settings_bool`.
 - [x] Store service types in `service_types` with an `active` flag on each row for the single-restaurant MVP.
-- [ ] Make startup seeding insert missing profile defaults only. It currently overwrites saved profile values on every backend startup.
+- [x] Insert profile defaults only for missing settings at startup. An integration test verifies that saved profile values and service-type changes survive a restart.
 
 ### 1.2 Backend API
 - [x] `GET /api/v1/settings/restaurant-profile` fetches the profile and service types.

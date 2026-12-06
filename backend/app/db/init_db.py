@@ -25,8 +25,6 @@ def seed_data(db: Session) -> None:
 
         if setting is None:
             db.add(SettingStr(key=key.value, value=value))
-        else:
-            setting.value = value
 
     service_types = [
         {

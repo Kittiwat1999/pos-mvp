@@ -6,8 +6,10 @@ from unittest.mock import patch
 from app.core.config import settings
 
 from fastapi.testclient import TestClient
+from sqlalchemy.orm import sessionmaker
 
 from app.main import app
+from app.services.storage_service import UploadedImage
 
 
 def png_bytes() -> bytes:
@@ -57,6 +59,56 @@ def test_update_restaurant_partial_form_preserves_existing_settings():
         assert updated["name"] == "Integration Test Restaurant"
         assert updated["phone_number"] == original["phone_number"]
         assert updated["address"] == original["address"]
+
+
+def test_restaurant_profile_survives_backend_restart():
+    profile_url = "/api/v1/settings/restaurant-profile"
+    profile = {
+        "name": "Restart Test Restaurant",
+        "phone_number": "02 555 0123",
+        "address": "Bangkok, Thailand",
+    }
+    logo = UploadedImage(
+        filename="uploads/restaurants/restart-test.webp",
+        image_url="http://localhost:8333/pos-dev-media/uploads/restaurants/restart-test.webp",
+    )
+    startup_session = sessionmaker(
+        bind=app.state.test_db_connection,
+        join_transaction_mode="create_savepoint",
+    )
+
+    with patch("app.db.init_db.Session", new=lambda _engine: startup_session()):
+        with TestClient(app) as client:
+            headers = auth_headers(client)
+            with (
+                patch("app.api.v1.settings_restaurant.StorageService.upload_image", return_value=logo),
+                patch("app.api.v1.settings_restaurant.StorageService.delete_file"),
+            ):
+                response = client.patch(
+                    profile_url,
+                    headers=headers,
+                    data=profile,
+                    files={"image": ("logo.png", png_bytes(), "image/png")},
+                )
+            assert response.status_code == 200
+            updated = response.json()
+            assert updated["restaurant"] == {**profile, "image_url": logo.image_url}
+
+            service_type = updated["service_types"][0]
+            response = client.patch(
+                f"/api/v1/settings/service_type/{service_type['id']}",
+                headers=headers,
+                json={"active": not service_type["active"]},
+            )
+            assert response.status_code == 200
+            updated_service_type = response.json()
+
+        with TestClient(app) as client:
+            response = client.get(profile_url, headers=headers)
+            assert response.status_code == 200
+            persisted = response.json()
+            assert persisted["restaurant"] == updated["restaurant"]
+            assert updated_service_type in persisted["service_types"]
 
 
 def test_update_restaurant_with_logo_stores_logo_url():
