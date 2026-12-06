@@ -127,6 +127,38 @@ def test_update_restaurant_with_logo_stores_logo_url():
         assert "/restaurants/" in image_url
         assert image_url.endswith(".webp")
         
+def test_oversized_restaurant_logo_preserves_existing_logo():
+    profile_url = "/api/v1/settings/restaurant-profile"
+    with TestClient(app) as client:
+        headers = auth_headers(client)
+        first_response = client.patch(
+            profile_url,
+            headers=headers,
+            files={"image": ("existing-logo.png", png_bytes(), "image/png")},
+        )
+        assert first_response.status_code == 200
+        original_profile = first_response.json()["restaurant"]
+        assert original_profile["image_url"]
+
+        with (
+            patch("app.api.v1.settings_restaurant.StorageService.upload_image") as upload,
+            patch("app.api.v1.settings_restaurant.StorageService.delete_file") as delete,
+        ):
+            response = client.patch(
+                profile_url,
+                headers=headers,
+                files={"image": ("oversized.png", bytes(5 * 1024 * 1024 + 1), "image/png")},
+            )
+        assert response.status_code == 413
+        assert response.json()["error"] == "Logo must be 5 MB or smaller"
+        upload.assert_not_called()
+        delete.assert_not_called()
+
+        persisted = client.get(profile_url, headers=headers)
+        assert persisted.status_code == 200
+        assert persisted.json()["restaurant"] == original_profile
+
+
 def test_update_restaurant_with_new_logo_deletes_old_logo():
     with TestClient(app) as client:
         headers = auth_headers(client)

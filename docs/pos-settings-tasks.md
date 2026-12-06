@@ -17,7 +17,7 @@ Structure: Each epic is broken down into tasks that an agent (such as Claude Cod
 - [x] `GET /api/v1/settings/restaurant-profile` fetches the profile and service types.
 - [x] `PATCH /api/v1/settings/restaurant-profile` updates supplied profile fields through `backend/app/repositories/restaurant_repo.py`. Logo uploads use shared S3-compatible storage with image type validation and resizing.
 - [x] `PATCH /api/v1/settings/service_type/{service_type_id}` toggles an individual service type.
-- [ ] Enforce the 5 MB logo upload limit on the backend.
+- [x] Enforce the 5 MB logo upload limit on the backend before image processing or storage.
 
 ### 1.3 Frontend (Settings > Restaurant Profile)
 - [x] Name, phone, and address form with required-name and length validation.

@@ -5,7 +5,9 @@ from fastapi import (
     Depends,
     File,
     Form,
+    HTTPException,
     UploadFile,
+    status,
 )
 from sqlalchemy.orm import Session
 
@@ -17,6 +19,7 @@ from app.services.restaurant_services import RestaurantService
 from app.services.storage_service import StorageService
 
 router = APIRouter(tags=["settings restaurant"])
+MAX_LOGO_BYTES = 5 * 1024 * 1024
 
 @router.get("/settings/restaurant-profile", response_model = RestaurantOut)
 def get(db: Session = Depends(get_db), _: dict = Depends(get_current_user)):
@@ -33,6 +36,12 @@ def update_store(
     db: Session = Depends(get_db),
     _: dict = Depends(get_current_user)
 ):
+    if image is not None and image.size is not None and image.size > MAX_LOGO_BYTES:
+        raise HTTPException(
+            status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+            detail="Logo must be 5 MB or smaller",
+        )
+
     old_image_url = RestaurantService(db).restaurant.get().image_url
     new_image_url: str | None = None
 
